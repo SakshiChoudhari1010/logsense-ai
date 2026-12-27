@@ -1,6 +1,7 @@
 import pandas as pd
 import streamlit as st
 from drain3 import TemplateMiner
+from sklearn.ensemble import IsolationForest
 
 st.set_page_config(page_title="LogSense AI", layout="wide")
 st.title("LogSense AI")
@@ -12,8 +13,7 @@ if file:
     lines = [line.strip() for line in text.splitlines() if line.strip()]
 
     miner = TemplateMiner()
-    for line in lines:
-        miner.add_log_message(line)
+    ids = [miner.add_log_message(line)["cluster_id"] for line in lines]
 
     templates = pd.DataFrame(
         [(c.get_template(), c.size) for c in miner.drain.clusters],
@@ -24,3 +24,22 @@ if file:
     col1.metric("Total lines", len(lines))
     col2.metric("Unique templates", len(templates))
     st.dataframe(templates, hide_index=True)
+
+    st.subheader("Anomaly detection")
+    size = 20
+    full = len(ids) // size * size
+
+    if full < size * 10:
+        st.warning("Upload at least 200 lines to detect anomalies.")
+    else:
+        blocks = [i // size for i in range(full)]
+        counts = pd.crosstab(pd.Series(blocks), pd.Series(ids[:full]))
+        model = IsolationForest(contamination=0.05, random_state=42)
+        flags = model.fit_predict(counts)
+        bad = counts.index[flags == -1]
+
+        st.metric("Unusual blocks", len(bad))
+        st.line_chart(counts)
+        for b in bad:
+            with st.expander(f"Lines {b * size + 1} to {(b + 1) * size}"):
+                st.code("\n".join(lines[b * size:(b + 1) * size]))
