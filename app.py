@@ -50,11 +50,11 @@ if file:
         bad = counts.index[flags == -1]
 
         st.metric("Unusual blocks", len(bad))
-        st.line_chart(counts)
+        names = {c.cluster_id: c.get_template() for c in miner.drain.clusters}
+        st.line_chart(counts.rename(columns=names))
         for b in bad:
             with st.expander(f"Lines {b * size + 1} to {(b + 1) * size}"):
                 st.code("\n".join(lines[b * size:(b + 1) * size]))
-
 if file:
     st.subheader("Error groups")
     words = "fail|error|timeout|timed out|denied|exception"
