@@ -32,6 +32,12 @@ achieved precision 0.71, recall 0.58 and F1 0.64. Contamination was set to
 The HDFS evaluation (`evaluate.py`) groups lines by block ID. The app uses
 20-line blocks, so these scores do not measure the app itself.
 
+### Model comparison (same HDFS_v1 blocks)
+| Model | Precision | Recall | F1 |
+|---|---|---|---|
+| Isolation Forest | 0.71 | 0.58 | 0.64 |
+| PCA (raw counts) | 0.20 | 0.19 | 0.20 |
+
 ## Limitations
 - Anomaly detection needs at least 200 lines
 - About 5% of blocks are flagged, even in healthy logs

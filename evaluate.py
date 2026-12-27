@@ -39,3 +39,17 @@ print("Flagged:", predicted.sum())
 print(f"Precision: {precision_score(actual, predicted):.2f}")
 print(f"Recall:    {recall_score(actual, predicted):.2f}")
 print(f"F1 score:  {f1_score(actual, predicted):.2f}")
+
+from sklearn.decomposition import PCA
+
+pca = PCA(n_components=0.95)
+rebuilt = pca.inverse_transform(pca.fit_transform(counts))
+error = ((counts.values - rebuilt) ** 2).sum(axis=1)
+
+pca_predicted = error > pd.Series(error).quantile(0.97)
+
+print("\nPCA results")
+print("Flagged:", pca_predicted.sum())
+print(f"Precision: {precision_score(actual, pca_predicted):.2f}")
+print(f"Recall:    {recall_score(actual, pca_predicted):.2f}")
+print(f"F1 score:  {f1_score(actual, pca_predicted):.2f}")
