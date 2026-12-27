@@ -8,6 +8,15 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 st.set_page_config(page_title="LogSense AI", layout="wide")
 st.title("LogSense AI")
 
+st.caption("Find unusual activity and group related errors in server logs.")
+
+with st.sidebar:
+    st.header("How it works")
+    st.write("1. Upload a log file")
+    st.write("2. Drain3 finds log templates")
+    st.write("3. Isolation Forest flags unusual blocks")
+    st.write("4. DBSCAN groups related errors")
+
 file = st.file_uploader("Upload a log file", type=["log", "txt"])
 
 if file:
