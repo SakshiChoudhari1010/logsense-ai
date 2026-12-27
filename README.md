@@ -1,5 +1,9 @@
 # LogSense AI
 
+**Live demo:** https://logsense-ai-sakshi.streamlit.app
+
+Also includes live log monitoring (`live.py`, run locally), AI error summaries and Docker support.
+
 A web app that finds unusual activity and groups related errors in server logs.
 
 ![Dashboard](images/dashboard.png)
