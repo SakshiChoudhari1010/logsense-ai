@@ -1,13 +1,31 @@
+import os
+import re
+
 import pandas as pd
 import streamlit as st
+from dotenv import load_dotenv
 from drain3 import TemplateMiner
-from sklearn.ensemble import IsolationForest 
+from groq import Groq
 from sklearn.cluster import DBSCAN
+from sklearn.ensemble import IsolationForest
 from sklearn.feature_extraction.text import TfidfVectorizer
 
-st.set_page_config(page_title="LogSense AI", layout="wide")
-st.title("LogSense AI")
+load_dotenv()
 
+st.set_page_config(page_title="LogSense AI", layout="wide")
+
+
+@st.cache_data(show_spinner=False)
+def summarise(text):
+    reply = Groq().chat.completions.create(
+        model="openai/gpt-oss-20b",
+        messages=[{"role": "user", "content":
+            "In 2 short sentences, explain these log errors and suggest one check:\n" + text}],
+    )
+    return reply.choices[0].message.content
+
+
+st.title("LogSense AI")
 st.caption("Find unusual activity and group related errors in server logs.")
 
 with st.sidebar:
@@ -16,11 +34,12 @@ with st.sidebar:
     st.write("2. Drain3 finds log templates")
     st.write("3. Isolation Forest flags unusual blocks")
     st.write("4. DBSCAN groups related errors")
+    st.write("5. An LLM explains a group on request")
 
 file = st.file_uploader("Upload a log file", type=["log", "txt"])
 
 if file:
-    text = file.read().decode("utf-8", errors="ignore")
+    text = file.getvalue().decode("utf-8", errors="ignore")
     lines = [line.strip() for line in text.splitlines() if line.strip()]
 
     miner = TemplateMiner()
@@ -55,7 +74,7 @@ if file:
         for b in bad:
             with st.expander(f"Lines {b * size + 1} to {(b + 1) * size}"):
                 st.code("\n".join(lines[b * size:(b + 1) * size]))
-if file:
+
     st.subheader("Error groups")
     words = "fail|error|timeout|timed out|denied|exception"
     errors = templates[templates["Template"].str.contains(words, case=False)].copy()
@@ -68,3 +87,15 @@ if file:
         for group, rows in errors.groupby("Group"):
             st.write(f"**Group {group}: {rows['Count'].sum()} lines**")
             st.dataframe(rows[["Template", "Count"]], hide_index=True)
+
+            if st.button("Explain this group", key=f"explain{group}"):
+                prompt = "\n".join(rows["Template"].head(10))
+                prompt = re.sub(r"\S+@\S+|\d+(\.\d+)+|\d{3,}", "<hidden>", prompt)
+                if not os.getenv("GROQ_API_KEY"):
+                    st.warning("API key not found.")
+                else:
+                    try:
+                        st.info(summarise(prompt))
+                        st.caption("AI-generated explanation. Please verify it.")
+                    except Exception as e:
+                        st.warning(f"Summary unavailable: {type(e).__name__}")
