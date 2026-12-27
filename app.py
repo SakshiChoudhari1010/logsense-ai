@@ -1,7 +1,9 @@
 import pandas as pd
 import streamlit as st
 from drain3 import TemplateMiner
-from sklearn.ensemble import IsolationForest
+from sklearn.ensemble import IsolationForest 
+from sklearn.cluster import DBSCAN
+from sklearn.feature_extraction.text import TfidfVectorizer
 
 st.set_page_config(page_title="LogSense AI", layout="wide")
 st.title("LogSense AI")
@@ -43,3 +45,17 @@ if file:
         for b in bad:
             with st.expander(f"Lines {b * size + 1} to {(b + 1) * size}"):
                 st.code("\n".join(lines[b * size:(b + 1) * size]))
+
+if file:
+    st.subheader("Error groups")
+    words = "fail|error|timeout|timed out|denied|exception"
+    errors = templates[templates["Template"].str.contains(words, case=False)].copy()
+
+    if errors.empty:
+        st.info("No error messages found.")
+    else:
+        vectors = TfidfVectorizer().fit_transform(errors["Template"])
+        errors["Group"] = DBSCAN(eps=0.7, min_samples=1, metric="cosine").fit_predict(vectors) + 1
+        for group, rows in errors.groupby("Group"):
+            st.write(f"**Group {group}: {rows['Count'].sum()} lines**")
+            st.dataframe(rows[["Template", "Count"]], hide_index=True)
