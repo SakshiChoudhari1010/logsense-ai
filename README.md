@@ -3,6 +3,7 @@
 A web app that finds unusual activity and groups related errors in server logs.
 
 ![Dashboard](images/dashboard.png)
+![Anomaly detection](images/anomalies.png)
 
 ## Features
 - Finds log templates using Drain3
