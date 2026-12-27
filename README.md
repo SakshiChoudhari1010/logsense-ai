@@ -21,9 +21,16 @@ streamlit run app.py
 ```
 Then upload `big_sample.log`.
 
-## Test result
-On a synthetic 1,000-line log, both blocks in the injected failure burst
-were flagged, along with one normal block. This is not a real-world benchmark.
+## Test results
+**Synthetic test:** On a 1,000-line log, both blocks in the injected failure
+burst were flagged, along with one normal block.
+
+**HDFS_v1 test:** On a 10% sample of blocks (57,506 blocks), Isolation Forest
+achieved precision 0.71, recall 0.58 and F1 0.64. Contamination was set to
+0.03, close to the known anomaly rate of the dataset.
+
+The HDFS evaluation (`evaluate.py`) groups lines by block ID. The app uses
+20-line blocks, so these scores do not measure the app itself.
 
 ## Limitations
 - Anomaly detection needs at least 200 lines
@@ -31,5 +38,8 @@ were flagged, along with one normal block. This is not a real-world benchmark.
 - Error grouping relies on keywords
 
 ## Future work
-- Evaluate on the HDFS dataset
 - Support live log streaming
+- Improve recall on HDFS data
+
+## Dataset
+HDFS_v1 from [Loghub](https://github.com/logpai/loghub).
